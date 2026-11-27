@@ -15,7 +15,8 @@ import Contato from "./pages/Contato";
 import Assinaturas from "./pages/Assinaturas";
 import Pagamento from "./pages/Pagamento";
 import Dashboard from "./pages/Dashboard";
-import Admin from "./pages/Admin"; // Importação da página Administrativa
+import Admin from "./pages/Admin";
+import Rastreamento from "./pages/Rastreamento";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -37,6 +38,7 @@ const App = () => (
             <Route path="/assinaturas" element={<Assinaturas />} />
             <Route path="/pagamento" element={<Pagamento />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/rastreamento" element={<Rastreamento />} />
             
             {/* Rota do Painel do Cliente */}
             <Route path="/dashboard" element={<Dashboard />} />
