@@ -4,10 +4,85 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { 
   Users, ShoppingCart, Trash2, 
-  RefreshCcw, CreditCard, Package, Plus, X, LogOut, Edit3, Tag, Hash, Clock, Eye
+  RefreshCcw, CreditCard, Package, Plus, X, LogOut, Edit3, Tag, Hash, Clock, Eye, Truck, MapPin
 } from 'lucide-react';
 import { toast } from "sonner";
 import logo from "@/assets/logo.png";
+
+interface MovimentacaoRastreio {
+  id: string;
+  titulo: string;
+  local: string;
+  dataHora: string;
+  pontoMapa: 'origin' | 'transit' | 'destination';
+}
+
+interface DadosRastreamento {
+  codigo: string;
+  statusBadge: string;
+  etapaAtual: number;
+  ultimaAtualizacao: string;
+  origemCidade: string;
+  origemUf: string;
+  dataLiberacao: string;
+  dataDespacho: string;
+  paradaCidade: string;
+  paradaUf: string;
+  dataParada: string;
+  destinoCidade: string;
+  destinoUf: string;
+  previsaoEntrega: string;
+  historico: MovimentacaoRastreio[];
+}
+
+const PADRAO_RASTREAMENTO: DadosRastreamento = {
+  codigo: "QN821533145BR",
+  statusBadge: "Objeto em trânsito",
+  etapaAtual: 3,
+  ultimaAtualizacao: "27 nov., 08h40",
+  origemCidade: "São Paulo",
+  origemUf: "SP",
+  dataLiberacao: "24 nov.",
+  dataDespacho: "25 nov.",
+  paradaCidade: "Promissão",
+  paradaUf: "SP",
+  dataParada: "27 nov.",
+  destinoCidade: "Brasília",
+  destinoUf: "DF",
+  previsaoEntrega: "Até 30 de novembro",
+  historico: [
+    {
+      id: "1",
+      titulo: "Objeto em trânsito - por favor aguarde",
+      local: "Promissão, SP",
+      dataHora: "27 nov. · 08h40",
+      pontoMapa: "transit",
+    },
+    {
+      id: "2",
+      titulo: "Objeto postado / despachado",
+      local: "São Paulo, SP",
+      dataHora: "25 nov. · 16h20",
+      pontoMapa: "origin",
+    },
+    {
+      id: "3",
+      titulo: "Objeto aguardando liberação",
+      local: "São Paulo, SP",
+      dataHora: "24 nov. · 10h15",
+      pontoMapa: "origin",
+    },
+  ],
+};
+
+const MODELOS_STATUS_CORREIOS = [
+  "Objeto aguardando liberação",
+  "Objeto postado",
+  "Objeto em trânsito - por favor aguarde",
+  "Objeto encaminhado para unidade de distribuição",
+  "Objeto saiu para entrega ao destinatário",
+  "Objeto entregue ao destinatário",
+];
 
 export default function Admin() {
   const { signOut } = useAuth();
@@ -20,7 +95,7 @@ export default function Admin() {
   const [filtroCliente, setFiltroCliente] = useState('');
 
   const [clienteSelecionado, setClienteSelecionado] = useState<any>(null);
-  const [logsCliente, setLogsCliente] = useState<any[]>([]); // NOVA ESTADO PARA OS LOGS
+  const [logsCliente, setLogsCliente] = useState<any[]>([]);
   const [produtoSelecionado, setProdutoSelecionado] = useState<any>(null); 
   const [valor, setValor] = useState('');
   const [pixCode, setPixCode] = useState('');
@@ -40,11 +115,15 @@ export default function Admin() {
   const [vendaEditandoCodigo, setVendaEditandoCodigo] = useState<any>(null);
   const [novoCodigo, setNovoCodigo] = useState('');
 
+  // ESTADOS DO MODAL DE RASTREAMENTO
+  const [isModalRastreioOpen, setIsModalRastreioOpen] = useState(false);
+  const [salvandoRastreio, setSalvandoRastreio] = useState(false);
+  const [rastreioForm, setRastreioForm] = useState<DadosRastreamento>(PADRAO_RASTREAMENTO);
+
   useEffect(() => {
     carregarDados();
   }, []);
 
-  // EFEITO PARA CARREGAR LOGS SEMPRE QUE MUDAR O CLIENTE
   useEffect(() => {
     if (clienteSelecionado) {
       carregarLogs(clienteSelecionado.id);
@@ -86,6 +165,108 @@ export default function Admin() {
     
     setLogsCliente(data || []);
   }
+
+  // FUNÇÕES DO GESTOR DE RASTREAMENTO
+  const abrirModalRastreio = async () => {
+    setIsModalRastreioOpen(true);
+    try {
+      const { data } = await supabase
+        .from('rastreamentos')
+        .select('*')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (data?.dados) {
+        setRastreioForm(data.dados);
+      }
+    } catch {
+      // Mantém padrão se a tabela ainda estiver vazia
+    }
+  };
+
+  const buscarCodigoNoModal = async (codigoBusca: string) => {
+    const cod = codigoBusca.trim().toUpperCase();
+    if (!cod) return;
+    const { data } = await supabase
+      .from('rastreamentos')
+      .select('*')
+      .eq('codigo', cod)
+      .maybeSingle();
+
+    if (data?.dados) {
+      setRastreioForm(data.dados);
+      toast.success(`Dados de ${cod} carregados!`);
+    } else {
+      toast.info("Código novo. Preencha os dados e salve.");
+    }
+  };
+
+  const adicionarMovimentacao = () => {
+    const nova: MovimentacaoRastreio = {
+      id: String(Date.now()),
+      titulo: "Objeto em trânsito - por favor aguarde",
+      local: `${rastreioForm.paradaCidade}, ${rastreioForm.paradaUf}`,
+      dataHora: "27 nov. · 14h00",
+      pontoMapa: "transit",
+    };
+    setRastreioForm((prev) => ({
+      ...prev,
+      historico: [nova, ...prev.historico],
+    }));
+  };
+
+  const atualizarMovimentacao = (id: string, campo: keyof MovimentacaoRastreio, valorCampo: string) => {
+    setRastreioForm((prev) => ({
+      ...prev,
+      historico: prev.historico.map((item) =>
+        item.id === id ? { ...item, [campo]: valorCampo } : item
+      ),
+    }));
+  };
+
+  const removerMovimentacao = (id: string) => {
+    if (rastreioForm.historico.length <= 1) {
+      return toast.error("Mantenha pelo menos uma movimentação no histórico.");
+    }
+    setRastreioForm((prev) => ({
+      ...prev,
+      historico: prev.historico.filter((item) => item.id !== id),
+    }));
+  };
+
+  const salvarRastreamento = async () => {
+    const codigoLimpo = rastreioForm.codigo.trim().toUpperCase();
+    if (!codigoLimpo) return toast.error("Informe o código de rastreamento.");
+
+    setSalvandoRastreio(true);
+    const payload: DadosRastreamento = {
+      ...rastreioForm,
+      codigo: codigoLimpo,
+      ultimaAtualizacao: rastreioForm.historico[0]?.dataHora || rastreioForm.ultimaAtualizacao,
+    };
+
+    const { error } = await supabase
+      .from('rastreamentos')
+      .upsert(
+        {
+          codigo: codigoLimpo,
+          dados: payload,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'codigo' }
+      );
+
+    setSalvandoRastreio(false);
+
+    if (error) {
+      return toast.error("Erro ao salvar rastreamento. Verifique se criou a tabela no Supabase.");
+    }
+
+    setRastreioForm(payload);
+    toast.success(`Rastreamento ${codigoLimpo} atualizado com sucesso!`);
+    setIsModalRastreioOpen(false);
+  };
 
   const handleLogout = async () => {
     await signOut();
@@ -190,12 +371,21 @@ export default function Admin() {
   return (
     <div className="min-h-screen bg-[#f8fafc] p-4 md:p-8 font-sans relative">
       
-      <header className="max-w-7xl mx-auto mb-10 flex justify-between items-center bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+      <header className="max-w-7xl mx-auto mb-10 flex flex-wrap gap-4 justify-between items-center bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
         <div className="flex items-center gap-4">
           <img src={logo} alt="Logo" className="h-12 w-auto object-contain" />
           <h1 className="text-xl md:text-2xl font-black text-gray-900">Painel Administrativo</h1>
         </div>
         <div className="flex items-center gap-3">
+          {/* BOTÃO EXCLUSIVO DE RASTREAMENTO */}
+          <button
+            onClick={abrirModalRastreio}
+            className="flex items-center gap-2 px-4 py-3 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-all font-black text-xs uppercase tracking-wider shadow-md shadow-emerald-100 active:scale-95"
+          >
+            <Truck size={18} />
+            <span>Rastreamento</span>
+          </button>
+
           <button onClick={carregarDados} className="p-3 bg-gray-50 rounded-xl hover:bg-blue-50 transition-all text-gray-900" title="Atualizar dados">
             <RefreshCcw size={22} />
           </button>
@@ -309,7 +499,7 @@ export default function Admin() {
             </button>
           </div>
 
-          {/* ---> NOVA SEÇÃO: ATIVIDADES DO CLIENTE <--- */}
+          {/* ATIVIDADES DO CLIENTE */}
           <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-[10px] font-black text-purple-600 uppercase tracking-widest flex items-center gap-2">
@@ -418,6 +608,278 @@ export default function Admin() {
         </div>
       </div>
 
+      {/* MODAL EXCLUSIVO DE GESTÃO DO RASTREAMENTO (PADRÃO CORREIOS) */}
+      {isModalRastreioOpen && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl w-full max-w-3xl p-6 md:p-8 relative shadow-2xl my-8 max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <button
+              onClick={() => setIsModalRastreioOpen(false)}
+              className="absolute top-6 right-6 text-gray-400 hover:text-gray-900 transition-colors bg-gray-100 p-2 rounded-full"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="flex items-center gap-4 mb-6">
+              <div className="p-3.5 rounded-2xl bg-emerald-50 text-emerald-600">
+                <Truck size={28} />
+              </div>
+              <div>
+                <h2 className="text-xl md:text-2xl font-black text-gray-900">Editor de Rastreamento</h2>
+                <p className="text-gray-500 text-xs md:text-sm">
+                  Atualize rota, status e movimentações no padrão dos Correios em tempo real.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              {/* Bloco 1: Código e Status */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 rounded-2xl border border-gray-200">
+                <div>
+                  <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">
+                    Código de Rastreio
+                  </label>
+                  <div className="flex gap-1.5">
+                    <input
+                      value={rastreioForm.codigo}
+                      onChange={(e) => setRastreioForm({ ...rastreioForm, codigo: e.target.value.toUpperCase() })}
+                      className="w-full p-3 bg-white border border-gray-200 rounded-xl text-xs font-black uppercase text-gray-900 outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => buscarCodigoNoModal(rastreioForm.codigo)}
+                      className="px-3 bg-gray-200 hover:bg-gray-300 rounded-xl text-[10px] font-black uppercase text-gray-700"
+                      title="Buscar código existente"
+                    >
+                      Carregar
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">
+                    Status Principal (Selo)
+                  </label>
+                  <select
+                    value={rastreioForm.statusBadge}
+                    onChange={(e) => setRastreioForm({ ...rastreioForm, statusBadge: e.target.value })}
+                    className="w-full p-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="Objeto aguardando liberação">Objeto aguardando liberação</option>
+                    <option value="Objeto postado">Objeto postado</option>
+                    <option value="Objeto em trânsito">Objeto em trânsito</option>
+                    <option value="Saiu para entrega">Saiu para entrega</option>
+                    <option value="Objeto entregue">Objeto entregue</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">
+                    Barra de Progresso
+                  </label>
+                  <select
+                    value={rastreioForm.etapaAtual}
+                    onChange={(e) => setRastreioForm({ ...rastreioForm, etapaAtual: Number(e.target.value) })}
+                    className="w-full p-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value={1}>Etapa 1 · Liberação</option>
+                    <option value={2}>Etapa 2 · Despacho / Postagem</option>
+                    <option value={3}>Etapa 3 · Em transporte</option>
+                    <option value={4}>Etapa 4 · Entregue</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Bloco 2: Rota no Mapa e Previsão */}
+              <div className="p-4 bg-emerald-50/50 rounded-2xl border border-emerald-100 space-y-4">
+                <h3 className="text-[11px] font-black text-emerald-800 uppercase tracking-widest flex items-center gap-1.5">
+                  <MapPin size={14} /> Rota e Previsão de Entrega
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* Origem */}
+                  <div className="bg-white p-3 rounded-xl border border-emerald-100 space-y-2">
+                    <span className="text-[10px] font-black text-gray-400 uppercase">1. Origem</span>
+                    <div className="flex gap-2">
+                      <input
+                        placeholder="Cidade"
+                        value={rastreioForm.origemCidade}
+                        onChange={(e) => setRastreioForm({ ...rastreioForm, origemCidade: e.target.value })}
+                        className="w-full p-2 border border-gray-200 rounded-lg text-xs font-bold"
+                      />
+                      <input
+                        placeholder="UF"
+                        maxLength={2}
+                        value={rastreioForm.origemUf}
+                        onChange={(e) => setRastreioForm({ ...rastreioForm, origemUf: e.target.value.toUpperCase() })}
+                        className="w-14 p-2 border border-gray-200 rounded-lg text-xs font-bold uppercase text-center"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <input
+                        placeholder="Data Lib."
+                        value={rastreioForm.dataLiberacao}
+                        onChange={(e) => setRastreioForm({ ...rastreioForm, dataLiberacao: e.target.value })}
+                        className="w-full p-1.5 border border-gray-200 rounded-lg text-[11px]"
+                        title="Data da Liberação"
+                      />
+                      <input
+                        placeholder="Data Desp."
+                        value={rastreioForm.dataDespacho}
+                        onChange={(e) => setRastreioForm({ ...rastreioForm, dataDespacho: e.target.value })}
+                        className="w-full p-1.5 border border-gray-200 rounded-lg text-[11px]"
+                        title="Data do Despacho"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Parada Atual */}
+                  <div className="bg-white p-3 rounded-xl border border-emerald-200 space-y-2">
+                    <span className="text-[10px] font-black text-emerald-600 uppercase">2. Local Atual (Caminhão)</span>
+                    <div className="flex gap-2">
+                      <input
+                        placeholder="Cidade"
+                        value={rastreioForm.paradaCidade}
+                        onChange={(e) => setRastreioForm({ ...rastreioForm, paradaCidade: e.target.value })}
+                        className="w-full p-2 border border-gray-200 rounded-lg text-xs font-bold"
+                      />
+                      <input
+                        placeholder="UF"
+                        maxLength={2}
+                        value={rastreioForm.paradaUf}
+                        onChange={(e) => setRastreioForm({ ...rastreioForm, paradaUf: e.target.value.toUpperCase() })}
+                        className="w-14 p-2 border border-gray-200 rounded-lg text-xs font-bold uppercase text-center"
+                      />
+                    </div>
+                    <input
+                      placeholder="Data (ex: 27 nov.)"
+                      value={rastreioForm.dataParada}
+                      onChange={(e) => setRastreioForm({ ...rastreioForm, dataParada: e.target.value })}
+                      className="w-full p-1.5 border border-gray-200 rounded-lg text-[11px]"
+                    />
+                  </div>
+
+                  {/* Destino */}
+                  <div className="bg-white p-3 rounded-xl border border-emerald-100 space-y-2">
+                    <span className="text-[10px] font-black text-gray-400 uppercase">3. Destino Final</span>
+                    <div className="flex gap-2">
+                      <input
+                        placeholder="Cidade"
+                        value={rastreioForm.destinoCidade}
+                        onChange={(e) => setRastreioForm({ ...rastreioForm, destinoCidade: e.target.value })}
+                        className="w-full p-2 border border-gray-200 rounded-lg text-xs font-bold"
+                      />
+                      <input
+                        placeholder="UF"
+                        maxLength={2}
+                        value={rastreioForm.destinoUf}
+                        onChange={(e) => setRastreioForm({ ...rastreioForm, destinoUf: e.target.value.toUpperCase() })}
+                        className="w-14 p-2 border border-gray-200 rounded-lg text-xs font-bold uppercase text-center"
+                      />
+                    </div>
+                    <input
+                      placeholder="Previsão (ex: Até 30 de novembro)"
+                      value={rastreioForm.previsaoEntrega}
+                      onChange={(e) => setRastreioForm({ ...rastreioForm, previsaoEntrega: e.target.value })}
+                      className="w-full p-1.5 border border-gray-200 rounded-lg text-[11px] font-semibold"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Bloco 3: Histórico de Movimentações (Padrão Correios) */}
+              <div>
+                <div className="flex justify-between items-center mb-3">
+                  <label className="text-[11px] font-black text-gray-700 uppercase tracking-widest">
+                    Histórico de Movimentações (Do mais recente ao mais antigo)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={adicionarMovimentacao}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-[10px] font-black uppercase hover:bg-blue-700 transition"
+                  >
+                    <Plus size={14} /> Nova Movimentação
+                  </button>
+                </div>
+
+                <div className="space-y-3 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
+                  {rastreioForm.historico.map((mov, index) => (
+                    <div key={mov.id} className="p-3.5 bg-gray-50 border border-gray-200 rounded-xl space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
+                          {index === 0 ? "ATUAL (TOPO)" : `ETAPA #${rastreioForm.historico.length - index}`}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={mov.pontoMapa}
+                            onChange={(e) => atualizarMovimentacao(mov.id, "pontoMapa", e.target.value)}
+                            className="p-1 bg-white border border-gray-200 rounded text-[10px] font-bold text-gray-600"
+                            title="Pino correspondente no mapa"
+                          >
+                            <option value="origin">Pino: Origem</option>
+                            <option value="transit">Pino: Trânsito</option>
+                            <option value="destination">Pino: Destino</option>
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => removerMovimentacao(mov.id)}
+                            className="text-red-500 hover:bg-red-100 p-1 rounded"
+                            title="Remover etapa"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
+                        <div className="md:col-span-6">
+                          <input
+                            list={`modelos-correios-${mov.id}`}
+                            value={mov.titulo}
+                            onChange={(e) => atualizarMovimentacao(mov.id, "titulo", e.target.value)}
+                            placeholder="Status (ex: Objeto em trânsito)"
+                            className="w-full p-2 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-900"
+                          />
+                          <datalist id={`modelos-correios-${mov.id}`}>
+                            {MODELOS_STATUS_CORREIOS.map((modelo) => (
+                              <option key={modelo} value={modelo} />
+                            ))}
+                          </datalist>
+                        </div>
+                        <div className="md:col-span-3">
+                          <input
+                            value={mov.local}
+                            onChange={(e) => atualizarMovimentacao(mov.id, "local", e.target.value)}
+                            placeholder="Cidade, UF"
+                            className="w-full p-2 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-800"
+                          />
+                        </div>
+                        <div className="md:col-span-3">
+                          <input
+                            value={mov.dataHora}
+                            onChange={(e) => atualizarMovimentacao(mov.id, "dataHora", e.target.value)}
+                            placeholder="27 nov. · 08h40"
+                            className="w-full p-2 bg-white border border-gray-200 rounded-lg text-xs font-mono text-gray-700"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={salvandoRastreio}
+                onClick={salvarRastreamento}
+                className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg shadow-emerald-100 transition-all active:scale-95"
+              >
+                {salvandoRastreio ? "Salvando..." : "Salvar e Publicar Rastreamento"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* MODAL PARA CRIAR NOVO PRODUTO COM CÓDIGO */}
       {isModalProdutoOpen && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -500,5 +962,3 @@ export default function Admin() {
     </div>
   );
 }
-
-function NavButton({ icon, label, active, onClick }: any) { return ( <button onClick={onClick} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${active ? 'bg-blue-50 text-blue-700' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}> {icon} <span className="text-sm">{label}</span> </button> ); }
