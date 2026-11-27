@@ -635,19 +635,19 @@ export default function Admin() {
               {/* Bloco 1: Código e Status */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 rounded-2xl border border-gray-200">
                 <div>
-                  <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">
+                  <label className="block text-[10px] font-black text-gray-700 uppercase tracking-widest mb-1.5">
                     Código de Rastreio
                   </label>
                   <div className="flex gap-1.5">
                     <input
                       value={rastreioForm.codigo}
                       onChange={(e) => setRastreioForm({ ...rastreioForm, codigo: e.target.value.toUpperCase() })}
-                      className="w-full p-3 bg-white border border-gray-200 rounded-xl text-xs font-black uppercase text-gray-900 outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full p-3 bg-white border border-gray-300 rounded-xl text-xs font-black uppercase text-black outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                     <button
                       type="button"
                       onClick={() => buscarCodigoNoModal(rastreioForm.codigo)}
-                      className="px-3 bg-gray-200 hover:bg-gray-300 rounded-xl text-[10px] font-black uppercase text-gray-700"
+                      className="px-3 bg-gray-200 hover:bg-gray-300 rounded-xl text-[10px] font-black uppercase text-black"
                       title="Buscar código existente"
                     >
                       Carregar
@@ -656,13 +656,13 @@ export default function Admin() {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">
+                  <label className="block text-[10px] font-black text-gray-700 uppercase tracking-widest mb-1.5">
                     Status Principal (Selo)
                   </label>
                   <select
                     value={rastreioForm.statusBadge}
                     onChange={(e) => setRastreioForm({ ...rastreioForm, statusBadge: e.target.value })}
-                    className="w-full p-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full p-3 bg-white border border-gray-300 rounded-xl text-xs font-bold text-black outline-none focus:ring-2 focus:ring-emerald-500"
                   >
                     <option value="Objeto aguardando liberação">Objeto aguardando liberação</option>
                     <option value="Objeto postado">Objeto postado</option>
@@ -673,13 +673,13 @@ export default function Admin() {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">
+                  <label className="block text-[10px] font-black text-gray-700 uppercase tracking-widest mb-1.5">
                     Barra de Progresso
                   </label>
                   <select
                     value={rastreioForm.etapaAtual}
                     onChange={(e) => setRastreioForm({ ...rastreioForm, etapaAtual: Number(e.target.value) })}
-                    className="w-full p-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-900 outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full p-3 bg-white border border-gray-300 rounded-xl text-xs font-bold text-black outline-none focus:ring-2 focus:ring-emerald-500"
                   >
                     <option value={1}>Etapa 1 · Liberação</option>
                     <option value={2}>Etapa 2 · Despacho / Postagem</option>
@@ -691,97 +691,153 @@ export default function Admin() {
 
               {/* Bloco 2: Rota no Mapa e Previsão */}
               <div className="p-4 bg-emerald-50/50 rounded-2xl border border-emerald-100 space-y-4">
-                <h3 className="text-[11px] font-black text-emerald-800 uppercase tracking-widest flex items-center gap-1.5">
-                  <MapPin size={14} /> Rota e Previsão de Entrega
+                <h3 className="text-[11px] font-black text-black uppercase tracking-widest flex items-center gap-1.5">
+                  <MapPin size={14} className="text-emerald-700" /> Rota e Previsão de Entrega
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {/* Origem */}
-                  <div className="bg-white p-3 rounded-xl border border-emerald-100 space-y-2">
-                    <span className="text-[10px] font-black text-gray-400 uppercase">1. Origem</span>
+                  <div className="bg-white p-3.5 rounded-xl border border-emerald-200 space-y-2.5">
+                    <span className="text-[10px] font-black text-black uppercase block">1. Origem</span>
+
                     <div className="flex gap-2">
-                      <input
-                        placeholder="Cidade"
-                        value={rastreioForm.origemCidade}
-                        onChange={(e) => setRastreioForm({ ...rastreioForm, origemCidade: e.target.value })}
-                        className="w-full p-2 border border-gray-200 rounded-lg text-xs font-bold"
-                      />
-                      <input
-                        placeholder="UF"
-                        maxLength={2}
-                        value={rastreioForm.origemUf}
-                        onChange={(e) => setRastreioForm({ ...rastreioForm, origemUf: e.target.value.toUpperCase() })}
-                        className="w-14 p-2 border border-gray-200 rounded-lg text-xs font-bold uppercase text-center"
-                      />
+                      <div className="flex-1">
+                        <label className="block text-[9px] font-bold text-gray-800 uppercase mb-0.5">
+                          Cidade de origem
+                        </label>
+                        <input
+                          placeholder="Cidade"
+                          value={rastreioForm.origemCidade}
+                          onChange={(e) => setRastreioForm({ ...rastreioForm, origemCidade: e.target.value })}
+                          className="w-full p-2 border border-gray-300 rounded-lg text-xs font-bold text-black bg-white"
+                        />
+                      </div>
+                      <div className="w-16">
+                        <label className="block text-[9px] font-bold text-gray-800 uppercase mb-0.5">
+                          UF
+                        </label>
+                        <input
+                          placeholder="UF"
+                          maxLength={2}
+                          value={rastreioForm.origemUf}
+                          onChange={(e) => setRastreioForm({ ...rastreioForm, origemUf: e.target.value.toUpperCase() })}
+                          className="w-full p-2 border border-gray-300 rounded-lg text-xs font-bold text-black bg-white uppercase text-center"
+                        />
+                      </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <input
-                        placeholder="Data Lib."
-                        value={rastreioForm.dataLiberacao}
-                        onChange={(e) => setRastreioForm({ ...rastreioForm, dataLiberacao: e.target.value })}
-                        className="w-full p-1.5 border border-gray-200 rounded-lg text-[11px]"
-                        title="Data da Liberação"
-                      />
-                      <input
-                        placeholder="Data Desp."
-                        value={rastreioForm.dataDespacho}
-                        onChange={(e) => setRastreioForm({ ...rastreioForm, dataDespacho: e.target.value })}
-                        className="w-full p-1.5 border border-gray-200 rounded-lg text-[11px]"
-                        title="Data do Despacho"
-                      />
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[9px] font-bold text-gray-800 uppercase mb-0.5">
+                          Data liberação
+                        </label>
+                        <input
+                          placeholder="24 nov."
+                          value={rastreioForm.dataLiberacao}
+                          onChange={(e) => setRastreioForm({ ...rastreioForm, dataLiberacao: e.target.value })}
+                          className="w-full p-1.5 border border-gray-300 rounded-lg text-[11px] font-semibold text-black bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[9px] font-bold text-gray-800 uppercase mb-0.5">
+                          Data despacho
+                        </label>
+                        <input
+                          placeholder="25 nov."
+                          value={rastreioForm.dataDespacho}
+                          onChange={(e) => setRastreioForm({ ...rastreioForm, dataDespacho: e.target.value })}
+                          className="w-full p-1.5 border border-gray-300 rounded-lg text-[11px] font-semibold text-black bg-white"
+                        />
+                      </div>
                     </div>
                   </div>
 
                   {/* Parada Atual */}
-                  <div className="bg-white p-3 rounded-xl border border-emerald-200 space-y-2">
-                    <span className="text-[10px] font-black text-emerald-600 uppercase">2. Local Atual (Caminhão)</span>
+                  <div className="bg-white p-3.5 rounded-xl border border-emerald-300 space-y-2.5">
+                    <span className="text-[10px] font-black text-black uppercase block">
+                      2. Local Atual (Caminhão)
+                    </span>
+
                     <div className="flex gap-2">
+                      <div className="flex-1">
+                        <label className="block text-[9px] font-bold text-gray-800 uppercase mb-0.5">
+                          Cidade atual
+                        </label>
+                        <input
+                          placeholder="Cidade"
+                          value={rastreioForm.paradaCidade}
+                          onChange={(e) => setRastreioForm({ ...rastreioForm, paradaCidade: e.target.value })}
+                          className="w-full p-2 border border-gray-300 rounded-lg text-xs font-bold text-black bg-white"
+                        />
+                      </div>
+                      <div className="w-16">
+                        <label className="block text-[9px] font-bold text-gray-800 uppercase mb-0.5">
+                          UF
+                        </label>
+                        <input
+                          placeholder="UF"
+                          maxLength={2}
+                          value={rastreioForm.paradaUf}
+                          onChange={(e) => setRastreioForm({ ...rastreioForm, paradaUf: e.target.value.toUpperCase() })}
+                          className="w-full p-2 border border-gray-300 rounded-lg text-xs font-bold text-black bg-white uppercase text-center"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[9px] font-bold text-gray-800 uppercase mb-0.5">
+                        Data do registro atual
+                      </label>
                       <input
-                        placeholder="Cidade"
-                        value={rastreioForm.paradaCidade}
-                        onChange={(e) => setRastreioForm({ ...rastreioForm, paradaCidade: e.target.value })}
-                        className="w-full p-2 border border-gray-200 rounded-lg text-xs font-bold"
-                      />
-                      <input
-                        placeholder="UF"
-                        maxLength={2}
-                        value={rastreioForm.paradaUf}
-                        onChange={(e) => setRastreioForm({ ...rastreioForm, paradaUf: e.target.value.toUpperCase() })}
-                        className="w-14 p-2 border border-gray-200 rounded-lg text-xs font-bold uppercase text-center"
+                        placeholder="Ex: 27 nov."
+                        value={rastreioForm.dataParada}
+                        onChange={(e) => setRastreioForm({ ...rastreioForm, dataParada: e.target.value })}
+                        className="w-full p-1.5 border border-gray-300 rounded-lg text-[11px] font-semibold text-black bg-white"
                       />
                     </div>
-                    <input
-                      placeholder="Data (ex: 27 nov.)"
-                      value={rastreioForm.dataParada}
-                      onChange={(e) => setRastreioForm({ ...rastreioForm, dataParada: e.target.value })}
-                      className="w-full p-1.5 border border-gray-200 rounded-lg text-[11px]"
-                    />
                   </div>
 
                   {/* Destino */}
-                  <div className="bg-white p-3 rounded-xl border border-emerald-100 space-y-2">
-                    <span className="text-[10px] font-black text-gray-400 uppercase">3. Destino Final</span>
+                  <div className="bg-white p-3.5 rounded-xl border border-emerald-200 space-y-2.5">
+                    <span className="text-[10px] font-black text-black uppercase block">3. Destino Final</span>
+
                     <div className="flex gap-2">
+                      <div className="flex-1">
+                        <label className="block text-[9px] font-bold text-gray-800 uppercase mb-0.5">
+                          Cidade destino
+                        </label>
+                        <input
+                          placeholder="Cidade"
+                          value={rastreioForm.destinoCidade}
+                          onChange={(e) => setRastreioForm({ ...rastreioForm, destinoCidade: e.target.value })}
+                          className="w-full p-2 border border-gray-300 rounded-lg text-xs font-bold text-black bg-white"
+                        />
+                      </div>
+                      <div className="w-16">
+                        <label className="block text-[9px] font-bold text-gray-800 uppercase mb-0.5">
+                          UF
+                        </label>
+                        <input
+                          placeholder="UF"
+                          maxLength={2}
+                          value={rastreioForm.destinoUf}
+                          onChange={(e) => setRastreioForm({ ...rastreioForm, destinoUf: e.target.value.toUpperCase() })}
+                          className="w-full p-2 border border-gray-300 rounded-lg text-xs font-bold text-black bg-white uppercase text-center"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[9px] font-bold text-gray-800 uppercase mb-0.5">
+                        Previsão de entrega
+                      </label>
                       <input
-                        placeholder="Cidade"
-                        value={rastreioForm.destinoCidade}
-                        onChange={(e) => setRastreioForm({ ...rastreioForm, destinoCidade: e.target.value })}
-                        className="w-full p-2 border border-gray-200 rounded-lg text-xs font-bold"
-                      />
-                      <input
-                        placeholder="UF"
-                        maxLength={2}
-                        value={rastreioForm.destinoUf}
-                        onChange={(e) => setRastreioForm({ ...rastreioForm, destinoUf: e.target.value.toUpperCase() })}
-                        className="w-14 p-2 border border-gray-200 rounded-lg text-xs font-bold uppercase text-center"
+                        placeholder="Ex: Até 30 de novembro"
+                        value={rastreioForm.previsaoEntrega}
+                        onChange={(e) => setRastreioForm({ ...rastreioForm, previsaoEntrega: e.target.value })}
+                        className="w-full p-1.5 border border-gray-300 rounded-lg text-[11px] font-bold text-black bg-white"
                       />
                     </div>
-                    <input
-                      placeholder="Previsão (ex: Até 30 de novembro)"
-                      value={rastreioForm.previsaoEntrega}
-                      onChange={(e) => setRastreioForm({ ...rastreioForm, previsaoEntrega: e.target.value })}
-                      className="w-full p-1.5 border border-gray-200 rounded-lg text-[11px] font-semibold"
-                    />
                   </div>
                 </div>
               </div>
@@ -789,7 +845,7 @@ export default function Admin() {
               {/* Bloco 3: Histórico de Movimentações (Padrão Correios) */}
               <div>
                 <div className="flex justify-between items-center mb-3">
-                  <label className="text-[11px] font-black text-gray-700 uppercase tracking-widest">
+                  <label className="text-[11px] font-black text-black uppercase tracking-widest">
                     Histórico de Movimentações (Do mais recente ao mais antigo)
                   </label>
                   <button
@@ -805,14 +861,14 @@ export default function Admin() {
                   {rastreioForm.historico.map((mov, index) => (
                     <div key={mov.id} className="p-3.5 bg-gray-50 border border-gray-200 rounded-xl space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
+                        <span className="text-[10px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
                           {index === 0 ? "ATUAL (TOPO)" : `ETAPA #${rastreioForm.historico.length - index}`}
                         </span>
                         <div className="flex items-center gap-2">
                           <select
                             value={mov.pontoMapa}
                             onChange={(e) => atualizarMovimentacao(mov.id, "pontoMapa", e.target.value)}
-                            className="p-1 bg-white border border-gray-200 rounded text-[10px] font-bold text-gray-600"
+                            className="p-1 bg-white border border-gray-300 rounded text-[10px] font-bold text-black"
                             title="Pino correspondente no mapa"
                           >
                             <option value="origin">Pino: Origem</option>
@@ -837,7 +893,7 @@ export default function Admin() {
                             value={mov.titulo}
                             onChange={(e) => atualizarMovimentacao(mov.id, "titulo", e.target.value)}
                             placeholder="Status (ex: Objeto em trânsito)"
-                            className="w-full p-2 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-900"
+                            className="w-full p-2 bg-white border border-gray-300 rounded-lg text-xs font-bold text-black"
                           />
                           <datalist id={`modelos-correios-${mov.id}`}>
                             {MODELOS_STATUS_CORREIOS.map((modelo) => (
@@ -850,7 +906,7 @@ export default function Admin() {
                             value={mov.local}
                             onChange={(e) => atualizarMovimentacao(mov.id, "local", e.target.value)}
                             placeholder="Cidade, UF"
-                            className="w-full p-2 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-800"
+                            className="w-full p-2 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-black"
                           />
                         </div>
                         <div className="md:col-span-3">
@@ -858,7 +914,7 @@ export default function Admin() {
                             value={mov.dataHora}
                             onChange={(e) => atualizarMovimentacao(mov.id, "dataHora", e.target.value)}
                             placeholder="27 nov. · 08h40"
-                            className="w-full p-2 bg-white border border-gray-200 rounded-lg text-xs font-mono text-gray-700"
+                            className="w-full p-2 bg-white border border-gray-300 rounded-lg text-xs font-mono font-semibold text-black"
                           />
                         </div>
                       </div>
