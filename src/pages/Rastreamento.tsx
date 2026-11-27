@@ -1,9 +1,7 @@
 import React, { useState } from "react";
 import { Lock, ArrowRight, Package, Calendar, Check, ShieldCheck } from "lucide-react";
 
-// 👇 COLOQUE AQUI O CÓDIGO DE LIBERAÇÃO QUE VOCÊ VAI DEFINIR
-const CODIGO_ACESSO_LIBERACAO = "CK-2026";
-const CODIGO_RASTREIO_VALIDO = "LOJA-274819";
+const CODIGO_RASTREIO = "QN821533145BR";
 
 type EventKey = "transit" | "dispatch" | "release" | "destination";
 type PointKey = "origin" | "transit" | "destination";
@@ -38,32 +36,30 @@ const EVENT_DETAILS: Record<EventKey, EventDetail> = {
 };
 
 const Rastreamento: React.FC = () => {
-  // Controle de bloqueio da página
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [accessInput, setAccessInput] = useState("");
   const [accessError, setAccessError] = useState("");
 
-  // Controle do rastreio (após desbloqueado)
-  const [trackingInput, setTrackingInput] = useState(CODIGO_RASTREIO_VALIDO);
+  const [trackingInput, setTrackingInput] = useState(CODIGO_RASTREIO);
   const [lookupError, setLookupError] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<EventKey>("transit");
   const [zoom, setZoom] = useState(1);
 
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
-    if (accessInput.trim().toUpperCase() === CODIGO_ACESSO_LIBERACAO.toUpperCase()) {
+    if (accessInput.trim().toUpperCase() === CODIGO_RASTREIO) {
       setIsUnlocked(true);
       setAccessError("");
     } else {
-      setAccessError("Código de acesso inválido. Verifique e tente novamente.");
+      setAccessError("Código inválido. Verifique e tente novamente.");
     }
   };
 
   const handleTrackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = trackingInput.trim().toUpperCase() === CODIGO_RASTREIO_VALIDO;
+    const ok = trackingInput.trim().toUpperCase() === CODIGO_RASTREIO;
     if (!ok) {
-      setLookupError(`Código não encontrado. Tente ${CODIGO_RASTREIO_VALIDO}.`);
+      setLookupError(`Código não encontrado. Tente ${CODIGO_RASTREIO}.`);
     } else {
       setLookupError("");
       setZoom(1);
@@ -103,22 +99,25 @@ const Rastreamento: React.FC = () => {
               Área de Rastreamento
             </h1>
             <p className="text-sm text-[#66766e] mb-6">
-              Esta página é exclusiva. Insira o código de liberação fornecido pela nossa equipe para visualizar o trajeto.
+              Esta página é exclusiva. Insira o código de rastreamento fornecido pela nossa equipe para visualizar o trajeto.
             </p>
 
             <form onSubmit={handleUnlock} className="space-y-4">
               <div>
-                <label htmlFor="access-code" className="block text-xs font-semibold uppercase tracking-wider text-[#66766e] mb-1.5">
-                  Código de liberação
+                <label
+                  htmlFor="access-code"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[#66766e] mb-1.5"
+                >
+                  Código de acesso
                 </label>
                 <input
                   id="access-code"
                   type="text"
                   value={accessInput}
                   onChange={(e) => setAccessInput(e.target.value)}
-                  placeholder="Digite o código..."
+                  placeholder="Ex: QN821533145BR"
                   required
-                  className="w-full border border-[#d7e1db] rounded-[9px] bg-white px-3.5 py-2.5 text-sm text-[#18332b] focus:outline-none focus:ring-2 focus:ring-[#8bceb1]"
+                  className="w-full border border-[#d7e1db] rounded-[9px] bg-white px-3.5 py-2.5 text-sm text-[#18332b] uppercase focus:outline-none focus:ring-2 focus:ring-[#8bceb1]"
                 />
               </div>
 
@@ -184,7 +183,7 @@ const Rastreamento: React.FC = () => {
               value={trackingInput}
               onChange={(e) => setTrackingInput(e.target.value)}
               required
-              className="border border-[#d7e1db] rounded-[9px] bg-white px-3 py-2.5 w-[180px] text-[#18332b] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#8bceb1]"
+              className="border border-[#d7e1db] rounded-[9px] bg-white px-3 py-2.5 w-[180px] text-[#18332b] text-[13px] uppercase focus:outline-none focus:ring-2 focus:ring-[#8bceb1]"
             />
             <button
               type="submit"
@@ -208,7 +207,7 @@ const Rastreamento: React.FC = () => {
               <div className="text-[11px] tracking-[1.2px] font-bold uppercase text-[#66766e]">
                 Código de rastreio
               </div>
-              <div className="text-[15px] font-bold mt-0.5">{CODIGO_RASTREIO_VALIDO}</div>
+              <div className="text-[15px] font-bold mt-0.5">{CODIGO_RASTREIO}</div>
             </div>
             <div className="inline-flex items-center gap-2 text-[#137b55] bg-[#eaf6ee] border border-[#d7ebde] px-3 py-1.5 rounded-full text-xs font-bold">
               <span className="w-2 h-2 rounded-full bg-[#1d9b62]" />
@@ -218,9 +217,7 @@ const Rastreamento: React.FC = () => {
 
           {/* 4 Etapas */}
           <div className="grid grid-cols-4 relative mt-5 md:mt-6" aria-label="Progresso da encomenda">
-            {/* Linha base cinza */}
             <div className="h-[3px] bg-[#e3ebe6] absolute left-[12.5%] right-[12.5%] top-[16px]" />
-            {/* Linha verde concluída (50%) */}
             <div className="h-[3px] bg-[#29a36c] absolute left-[12.5%] w-[50%] top-[16px]" />
 
             <div className="z-10 text-center">
@@ -378,215 +375,4 @@ const Rastreamento: React.FC = () => {
                   >
                     <circle
                       r="27"
-                      fill="#2c9e6630"
-                      className={`transition-opacity duration-200 ${
-                        activeDetail.point === "transit" ? "opacity-100" : "opacity-0"
-                      }`}
-                    />
-                    <circle r="17" fill="#137b55" stroke="white" strokeWidth="3" />
-                    <g fill="none" stroke="white" strokeWidth="1.5" strokeLinejoin="round">
-                      <path d="M-9 -6h11V4h-11zM2 -3h5l3 4v3H2" />
-                      <circle cx="-5" cy="5" r="2" fill="#137b55" />
-                      <circle cx="7" cy="5" r="2" fill="#137b55" />
-                    </g>
-                    <text x="-22" y="-10" textAnchor="end" fill="#344a3c" fontSize="12" fontWeight="700">
-                      Uberlândia
-                    </text>
-                  </g>
-
-                  {/* Pino Destino: Brasília */}
-                  <g
-                    className="cursor-pointer outline-none"
-                    tabIndex={0}
-                    role="button"
-                    aria-label="Destino: Brasília"
-                    onClick={() => setSelectedEvent("destination")}
-                    transform="translate(371 49)"
-                  >
-                    <circle
-                      r="20"
-                      fill="#2c9e6630"
-                      className={`transition-opacity duration-200 ${
-                        activeDetail.point === "destination" ? "opacity-100" : "opacity-0"
-                      }`}
-                    />
-                    <path
-                      d="M0 12S-11-1-11-7a11 11 0 0 1 22 0C11-1 0 12 0 12"
-                      fill="#43584c"
-                      stroke="white"
-                      strokeWidth="2"
-                    />
-                    <circle cy="-7" r="3.5" fill="white" />
-                    <text x="18" y="-6" fill="#344a3c" fontSize="12" fontWeight="700">
-                      Brasília
-                    </text>
-                  </g>
-                </g>
-              </svg>
-
-              {/* Popup flutuante */}
-              <div
-                aria-live="polite"
-                className="absolute left-[50%] md:left-[51%] top-[8%] md:top-[9%] bg-white border border-[#dce8df] rounded-[10px] px-3 py-2 shadow-md pointer-events-none max-w-[45%] text-[11px]"
-              >
-                <strong className="block text-[#137b55] text-[13px]">{activeDetail.title}</strong>
-                <span className="text-[#66766e]">{activeDetail.subtitle}</span>
-              </div>
-
-              {/* Controles de Zoom */}
-              <div className="absolute right-3 top-3 grid gap-1">
-                <button
-                  type="button"
-                  onClick={() => handleZoom(0.25)}
-                  aria-label="Ampliar mapa"
-                  className="w-[34px] h-[34px] rounded-[9px] bg-white text-[#18332b] shadow text-xl grid place-items-center hover:brightness-95"
-                >
-                  +
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleZoom(-0.25)}
-                  aria-label="Reduzir mapa"
-                  className="w-[34px] h-[34px] rounded-[9px] bg-white text-[#18332b] shadow text-xl grid place-items-center hover:brightness-95"
-                >
-                  −
-                </button>
-              </div>
-
-              <div className="absolute bottom-2.5 left-2.5 text-[10px] px-2 py-1 bg-white/90 rounded-[5px] text-[#5f7266]">
-                Mapa ilustrativo · sem GPS ao vivo
-              </div>
-            </div>
-
-            <div className="flex justify-between items-center gap-2.5 px-5 py-3.5">
-              <div className="flex gap-3 flex-wrap text-[11px] text-[#66766e]">
-                <span className="flex items-center gap-1.5">
-                  <i className="w-5 border-t-[3px] border-[#23945f] inline-block" />
-                  Trecho percorrido
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <i className="w-5 border-t-[3px] border-dashed border-[#82978a] inline-block" />
-                  Próximo trecho
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setZoom(1);
-                  setSelectedEvent("transit");
-                }}
-                className="text-[#137b55] font-semibold text-xs hover:underline"
-              >
-                Ver rota completa
-              </button>
-            </div>
-          </section>
-
-          {/* Painel de Histórico */}
-          <section className="bg-white border border-[#e3eae6] rounded-2xl shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="px-5 pt-4 pb-3.5">
-                <h2 className="text-[18px] font-bold tracking-tight">Histórico de movimentações</h2>
-                <p className="text-xs text-[#66766e] mt-0.5">Última atualização: 27 nov., 08h40</p>
-              </div>
-
-              <div className="px-3.5 pb-2.5 space-y-1">
-                <button
-                  type="button"
-                  onClick={() => setSelectedEvent("transit")}
-                  aria-pressed={selectedEvent === "transit"}
-                  className={`w-full grid grid-cols-[30px_1fr] text-left gap-2.5 px-2 py-3 relative rounded-[10px] transition ${
-                    selectedEvent === "transit" ? "bg-[#f0f7f2]" : "hover:bg-[#f0f7f2]"
-                  }`}
-                >
-                  <span className="absolute top-[40px] bottom-[-12px] left-[21px] border-l border-[#d9e6dd]" />
-                  <span
-                    className={`w-[29px] h-[29px] rounded-full grid place-items-center z-10 font-bold text-xs ${
-                      selectedEvent === "transit"
-                        ? "bg-[#137b55] text-white"
-                        : "bg-[#eef3ef] text-[#739082]"
-                    }`}
-                  >
-                    ↗
-                  </span>
-                  <span>
-                    <b className="block text-[13px] leading-snug">Encomenda em transporte</b>
-                    <small className="block text-[#436552] text-[11px] mt-0.5">Uberlândia, MG</small>
-                    <small className="block text-[#66766e] text-[11px] mt-0.5">27 nov. · 08h40</small>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedEvent("dispatch")}
-                  aria-pressed={selectedEvent === "dispatch"}
-                  className={`w-full grid grid-cols-[30px_1fr] text-left gap-2.5 px-2 py-3 relative rounded-[10px] transition ${
-                    selectedEvent === "dispatch" ? "bg-[#f0f7f2]" : "hover:bg-[#f0f7f2]"
-                  }`}
-                >
-                  <span className="absolute top-[40px] bottom-[-12px] left-[21px] border-l border-[#d9e6dd]" />
-                  <span
-                    className={`w-[29px] h-[29px] rounded-full grid place-items-center z-10 font-bold text-xs ${
-                      selectedEvent === "dispatch"
-                        ? "bg-[#137b55] text-white"
-                        : "bg-[#eef3ef] text-[#739082]"
-                    }`}
-                  >
-                    ✓
-                  </span>
-                  <span>
-                    <b className="block text-[13px] leading-snug">Pedido despachado</b>
-                    <small className="block text-[#436552] text-[11px] mt-0.5">São Paulo, SP</small>
-                    <small className="block text-[#66766e] text-[11px] mt-0.5">25 nov. · 16h20</small>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedEvent("release")}
-                  aria-pressed={selectedEvent === "release"}
-                  className={`w-full grid grid-cols-[30px_1fr] text-left gap-2.5 px-2 py-3 relative rounded-[10px] transition ${
-                    selectedEvent === "release" ? "bg-[#f0f7f2]" : "hover:bg-[#f0f7f2]"
-                  }`}
-                >
-                  <span
-                    className={`w-[29px] h-[29px] rounded-full grid place-items-center z-10 font-bold text-xs ${
-                      selectedEvent === "release"
-                        ? "bg-[#137b55] text-white"
-                        : "bg-[#eef3ef] text-[#739082]"
-                    }`}
-                  >
-                    ✓
-                  </span>
-                  <span>
-                    <b className="block text-[13px] leading-snug">Pedido liberado para envio</b>
-                    <small className="block text-[#436552] text-[11px] mt-0.5">São Paulo, SP</small>
-                    <small className="block text-[#66766e] text-[11px] mt-0.5">24 nov. · 10h15</small>
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 bg-[#f0f7f2] rounded-[10px] p-3 mx-3.5 mb-3.5 text-xs">
-              <Calendar className="w-5 h-5 text-[#137b55] shrink-0" />
-              <div>
-                <span className="text-[#66766e] block">Previsão de entrega</span>
-                <strong className="block text-sm text-[#18332b]">Até 30 de novembro</strong>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <p className="text-xs text-[#66766e] mt-3.5 text-center">
-          O mapa indica as etapas registradas da encomenda, não a posição GPS exata do veículo em tempo real.
-        </p>
-      </main>
-
-      <footer className="px-7 pb-5 text-center text-[11px] text-[#829187]">
-        CK Soluções · Acompanhamento de pedidos
-      </footer>
-    </div>
-  );
-};
-
-export default Rastreamento;
+                      fill="#2c9e6
