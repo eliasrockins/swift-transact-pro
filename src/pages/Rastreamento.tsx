@@ -79,6 +79,7 @@ const Rastreamento: React.FC = () => {
   const [lookupError, setLookupError] = useState("");
   const [selectedEventId, setSelectedEventId] = useState<string>("1");
   const [zoom, setZoom] = useState(1);
+  const [mapaExpandido, setMapaExpandido] = useState(false);
 
   useEffect(() => {
     document.title = "Central de Rastreamento | CK Soluções";
@@ -419,7 +420,11 @@ const Rastreamento: React.FC = () => {
               </span>
             </div>
 
-            <div className="relative overflow-hidden bg-[#edf1ea] h-[270px] md:h-[305px] mx-3 rounded-xl">
+            <div
+              className={`relative overflow-hidden bg-[#edf1ea] mx-3 rounded-xl transition-all duration-300 ${
+                mapaExpandido ? "h-[380px] md:h-[460px]" : "h-[270px] md:h-[305px]"
+              }`}
+            >
               <svg
                 viewBox="0 0 600 330"
                 role="group"
@@ -631,11 +636,12 @@ const Rastreamento: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setZoom(1);
+                  setMapaExpandido((prev) => !prev);
                   if (dados.historico[0]) setSelectedEventId(dados.historico[0].id);
                 }}
                 className="text-[#137b55] font-semibold text-xs hover:underline"
               >
-                Ver rota completa
+                {mapaExpandido ? "Reduzir mapa" : "Ver rota completa"}
               </button>
             </div>
           </section>
