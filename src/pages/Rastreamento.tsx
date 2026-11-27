@@ -1,7 +1,40 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Lock, ArrowRight, Package, Calendar, Check, ShieldCheck } from "lucide-react";
 
-const CODIGO_RASTREIO = "QN821533145BR";
+// ============================================================================
+// 🛠️ CONFIGURAÇÃO DA SIMULAÇÃO (EDITE APENAS AQUI QUANDO QUISER MUDAR A ROTA)
+// ============================================================================
+const DADOS_SIMULACAO = {
+  codigo: "QN821533145BR",
+  statusBadge: "Em transporte",
+  etapaAtual: 3, // 1 = Liberação | 2 = Despacho | 3 = Em transporte | 4 = Entregue
+  ultimaAtualizacao: "27 nov., 08h40",
+
+  origem: {
+    cidade: "São Paulo",
+    uf: "SP",
+    dataLiberacao: "24 nov.",
+    horaLiberacao: "10h15",
+    dataDespacho: "25 nov.",
+    horaDespacho: "16h20",
+  },
+
+  paradaAtual: {
+    cidade: "Promissão",
+    uf: "SP",
+    data: "27 nov.",
+    hora: "08h40",
+    tituloEvento: "Encomenda em transporte",
+  },
+
+  destino: {
+    cidade: "Brasília",
+    uf: "DF",
+    previsaoEntrega: "Até 30 de novembro",
+    previsaoCurta: "até 30 nov.",
+  },
+};
+// ============================================================================
 
 type EventKey = "transit" | "dispatch" | "release" | "destination";
 type PointKey = "origin" | "transit" | "destination";
@@ -12,42 +45,63 @@ interface EventDetail {
   point: PointKey;
 }
 
-const EVENT_DETAILS: Record<EventKey, EventDetail> = {
-  transit: {
-    title: "Em transporte",
-    subtitle: "Uberlândia, MG · 27 nov., 08h40",
-    point: "transit",
-  },
-  dispatch: {
-    title: "Pedido despachado",
-    subtitle: "São Paulo, SP · 25 nov., 16h20",
-    point: "origin",
-  },
-  release: {
-    title: "Pedido liberado",
-    subtitle: "São Paulo, SP · 24 nov., 10h15",
-    point: "origin",
-  },
-  destination: {
-    title: "Destino previsto",
-    subtitle: "Brasília, DF · até 30 nov.",
-    point: "destination",
-  },
-};
-
 const Rastreamento: React.FC = () => {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [accessInput, setAccessInput] = useState("");
   const [accessError, setAccessError] = useState("");
 
-  const [trackingInput, setTrackingInput] = useState(CODIGO_RASTREIO);
+  const [trackingInput, setTrackingInput] = useState(DADOS_SIMULACAO.codigo);
   const [lookupError, setLookupError] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<EventKey>("transit");
   const [zoom, setZoom] = useState(1);
 
+  // Evita que Google e outros buscadores indexem essa página oculta
+  useEffect(() => {
+    document.title = "Central de Rastreamento | CK Soluções";
+    const metaRobots = document.createElement("meta");
+    metaRobots.name = "robots";
+    metaRobots.content = "noindex, nofollow";
+    document.head.appendChild(metaRobots);
+
+    return () => {
+      document.head.removeChild(metaRobots);
+    };
+  }, []);
+
+  const EVENT_DETAILS: Record<EventKey, EventDetail> = {
+    transit: {
+      title: DADOS_SIMULACAO.statusBadge,
+      subtitle: `${DADOS_SIMULACAO.paradaAtual.cidade}, ${DADOS_SIMULACAO.paradaAtual.uf} · ${DADOS_SIMULACAO.paradaAtual.data}, ${DADOS_SIMULACAO.paradaAtual.hora}`,
+      point: "transit",
+    },
+    dispatch: {
+      title: "Pedido despachado",
+      subtitle: `${DADOS_SIMULACAO.origem.cidade}, ${DADOS_SIMULACAO.origem.uf} · ${DADOS_SIMULACAO.origem.dataDespacho}, ${DADOS_SIMULACAO.origem.horaDespacho}`,
+      point: "origin",
+    },
+    release: {
+      title: "Pedido liberado",
+      subtitle: `${DADOS_SIMULACAO.origem.cidade}, ${DADOS_SIMULACAO.origem.uf} · ${DADOS_SIMULACAO.origem.dataLiberacao}, ${DADOS_SIMULACAO.origem.horaLiberacao}`,
+      point: "origin",
+    },
+    destination: {
+      title: "Destino previsto",
+      subtitle: `${DADOS_SIMULACAO.destino.cidade}, ${DADOS_SIMULACAO.destino.uf} · ${DADOS_SIMULACAO.destino.previsaoCurta}`,
+      point: "destination",
+    },
+  };
+
+  // Calcula largura da barra verde de acordo com etapaAtual (1 a 4)
+  const progressWidthMap: Record<number, string> = {
+    1: "0%",
+    2: "25%",
+    3: "50%",
+    4: "75%",
+  };
+
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
-    if (accessInput.trim().toUpperCase() === CODIGO_RASTREIO) {
+    if (accessInput.trim().toUpperCase() === DADOS_SIMULACAO.codigo.toUpperCase()) {
       setIsUnlocked(true);
       setAccessError("");
     } else {
@@ -57,9 +111,9 @@ const Rastreamento: React.FC = () => {
 
   const handleTrackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = trackingInput.trim().toUpperCase() === CODIGO_RASTREIO;
+    const ok = trackingInput.trim().toUpperCase() === DADOS_SIMULACAO.codigo.toUpperCase();
     if (!ok) {
-      setLookupError(`Código não encontrado. Tente ${CODIGO_RASTREIO}.`);
+      setLookupError(`Código não encontrado. Tente ${DADOS_SIMULACAO.codigo}.`);
     } else {
       setLookupError("");
       setZoom(1);
@@ -115,7 +169,7 @@ const Rastreamento: React.FC = () => {
                   type="text"
                   value={accessInput}
                   onChange={(e) => setAccessInput(e.target.value)}
-                  placeholder="Ex: QN821533145BR"
+                  placeholder="Digite o código de rastreio"
                   required
                   className="w-full border border-[#d7e1db] rounded-[9px] bg-white px-3.5 py-2.5 text-sm text-[#18332b] uppercase focus:outline-none focus:ring-2 focus:ring-[#8bceb1]"
                 />
@@ -207,49 +261,116 @@ const Rastreamento: React.FC = () => {
               <div className="text-[11px] tracking-[1.2px] font-bold uppercase text-[#66766e]">
                 Código de rastreio
               </div>
-              <div className="text-[15px] font-bold mt-0.5">{CODIGO_RASTREIO}</div>
+              <div className="text-[15px] font-bold mt-0.5">{DADOS_SIMULACAO.codigo}</div>
             </div>
             <div className="inline-flex items-center gap-2 text-[#137b55] bg-[#eaf6ee] border border-[#d7ebde] px-3 py-1.5 rounded-full text-xs font-bold">
               <span className="w-2 h-2 rounded-full bg-[#1d9b62]" />
-              Em transporte
+              {DADOS_SIMULACAO.statusBadge}
             </div>
           </div>
 
-          {/* 4 Etapas */}
+          {/* 4 Etapas Dinâmicas */}
           <div className="grid grid-cols-4 relative mt-5 md:mt-6" aria-label="Progresso da encomenda">
             <div className="h-[3px] bg-[#e3ebe6] absolute left-[12.5%] right-[12.5%] top-[16px]" />
-            <div className="h-[3px] bg-[#29a36c] absolute left-[12.5%] w-[50%] top-[16px]" />
+            <div
+              className="h-[3px] bg-[#29a36c] absolute left-[12.5%] top-[16px] transition-all duration-300"
+              style={{ width: progressWidthMap[DADOS_SIMULACAO.etapaAtual] || "50%" }}
+            />
 
+            {/* Etapa 1: Liberação */}
             <div className="z-10 text-center">
-              <div className="mx-auto mb-2 w-[35px] h-[35px] rounded-full bg-[#1d9962] border-[3px] border-white grid place-items-center text-white font-extrabold text-sm">
-                <Check className="w-4 h-4 stroke-[3]" />
+              <div
+                className={`mx-auto mb-2 w-[35px] h-[35px] rounded-full border-[3px] border-white grid place-items-center font-extrabold text-sm ${
+                  DADOS_SIMULACAO.etapaAtual > 1
+                    ? "bg-[#1d9962] text-white"
+                    : "bg-[#e1f4e9] ring-2 ring-[#35a66f] text-[#11794d]"
+                }`}
+              >
+                {DADOS_SIMULACAO.etapaAtual > 1 ? <Check className="w-4 h-4 stroke-[3]" /> : "●"}
               </div>
               <b className="block text-[11px] md:text-[13px]">Liberação</b>
-              <small className="text-[#66766e] text-[10px] md:text-[11px]">24 nov.</small>
+              <small className="text-[#66766e] text-[10px] md:text-[11px]">
+                {DADOS_SIMULACAO.origem.dataLiberacao}
+              </small>
             </div>
 
+            {/* Etapa 2: Despacho */}
             <div className="z-10 text-center">
-              <div className="mx-auto mb-2 w-[35px] h-[35px] rounded-full bg-[#1d9962] border-[3px] border-white grid place-items-center text-white font-extrabold text-sm">
-                <Check className="w-4 h-4 stroke-[3]" />
+              <div
+                className={`mx-auto mb-2 w-[35px] h-[35px] rounded-full border-[3px] border-white grid place-items-center font-extrabold text-sm ${
+                  DADOS_SIMULACAO.etapaAtual > 2
+                    ? "bg-[#1d9962] text-white"
+                    : DADOS_SIMULACAO.etapaAtual === 2
+                    ? "bg-[#e1f4e9] ring-2 ring-[#35a66f] text-[#11794d]"
+                    : "bg-[#eaf0ec] text-[#86938c]"
+                }`}
+              >
+                {DADOS_SIMULACAO.etapaAtual > 2 ? (
+                  <Check className="w-4 h-4 stroke-[3]" />
+                ) : DADOS_SIMULACAO.etapaAtual === 2 ? (
+                  "●"
+                ) : (
+                  "2"
+                )}
               </div>
               <b className="block text-[11px] md:text-[13px]">Despacho</b>
-              <small className="text-[#66766e] text-[10px] md:text-[11px]">25 nov.</small>
+              <small className="text-[#66766e] text-[10px] md:text-[11px]">
+                {DADOS_SIMULACAO.origem.dataDespacho}
+              </small>
             </div>
 
-            <div className="z-10 text-center" aria-current="step">
-              <div className="mx-auto mb-2 w-[35px] h-[35px] rounded-full bg-[#e1f4e9] border-[3px] border-white ring-2 ring-[#35a66f] grid place-items-center text-[#11794d] font-extrabold text-xs">
-                ●
+            {/* Etapa 3: Em transporte */}
+            <div className="z-10 text-center" aria-current={DADOS_SIMULACAO.etapaAtual === 3 ? "step" : undefined}>
+              <div
+                className={`mx-auto mb-2 w-[35px] h-[35px] rounded-full border-[3px] border-white grid place-items-center font-extrabold text-xs ${
+                  DADOS_SIMULACAO.etapaAtual > 3
+                    ? "bg-[#1d9962] text-white"
+                    : DADOS_SIMULACAO.etapaAtual === 3
+                    ? "bg-[#e1f4e9] ring-2 ring-[#35a66f] text-[#11794d]"
+                    : "bg-[#eaf0ec] text-[#86938c]"
+                }`}
+              >
+                {DADOS_SIMULACAO.etapaAtual > 3 ? (
+                  <Check className="w-4 h-4 stroke-[3]" />
+                ) : DADOS_SIMULACAO.etapaAtual === 3 ? (
+                  "●"
+                ) : (
+                  "3"
+                )}
               </div>
-              <b className="block text-[11px] md:text-[13px] text-[#137b55]">Em transporte</b>
-              <small className="text-[#66766e] text-[10px] md:text-[11px]">27 nov.</small>
+              <b
+                className={`block text-[11px] md:text-[13px] ${
+                  DADOS_SIMULACAO.etapaAtual === 3 ? "text-[#137b55]" : ""
+                }`}
+              >
+                Em transporte
+              </b>
+              <small className="text-[#66766e] text-[10px] md:text-[11px]">
+                {DADOS_SIMULACAO.paradaAtual.data}
+              </small>
             </div>
 
+            {/* Etapa 4: Entrega */}
             <div className="z-10 text-center">
-              <div className="mx-auto mb-2 w-[35px] h-[35px] rounded-full bg-[#eaf0ec] border-[3px] border-white grid place-items-center text-[#86938c] font-extrabold text-xs">
-                4
+              <div
+                className={`mx-auto mb-2 w-[35px] h-[35px] rounded-full border-[3px] border-white grid place-items-center font-extrabold text-xs ${
+                  DADOS_SIMULACAO.etapaAtual === 4
+                    ? "bg-[#1d9962] text-white"
+                    : "bg-[#eaf0ec] text-[#86938c]"
+                }`}
+              >
+                {DADOS_SIMULACAO.etapaAtual === 4 ? <Check className="w-4 h-4 stroke-[3]" /> : "4"}
               </div>
-              <b className="block text-[11px] md:text-[13px] text-[#89958e]">Entrega</b>
-              <small className="text-[#66766e] text-[10px] md:text-[11px]">Em breve</small>
+              <b
+                className={`block text-[11px] md:text-[13px] ${
+                  DADOS_SIMULACAO.etapaAtual === 4 ? "text-[#137b55]" : "text-[#89958e]"
+                }`}
+              >
+                Entrega
+              </b>
+              <small className="text-[#66766e] text-[10px] md:text-[11px]">
+                {DADOS_SIMULACAO.etapaAtual === 4 ? "Concluída" : "Em breve"}
+              </small>
             </div>
           </div>
         </section>
@@ -261,7 +382,10 @@ const Rastreamento: React.FC = () => {
             <div className="px-5 pt-4 pb-3.5 flex items-center justify-between gap-2.5">
               <div>
                 <h2 className="text-[18px] font-bold tracking-tight">Caminho da encomenda</h2>
-                <p className="text-xs text-[#66766e] mt-0.5">São Paulo, SP → Brasília, DF</p>
+                <p className="text-xs text-[#66766e] mt-0.5">
+                  {DADOS_SIMULACAO.origem.cidade}, {DADOS_SIMULACAO.origem.uf} →{" "}
+                  {DADOS_SIMULACAO.destino.cidade}, {DADOS_SIMULACAO.destino.uf}
+                </p>
               </div>
               <span className="text-[11px] tracking-[1.2px] font-bold uppercase text-[#66766e]">
                 Rota estimada
@@ -272,7 +396,7 @@ const Rastreamento: React.FC = () => {
               <svg
                 viewBox="0 0 600 330"
                 role="group"
-                aria-label="Mapa esquemático da rota entre São Paulo e Brasília"
+                aria-label="Mapa esquemático da rota"
                 preserveAspectRatio="xMidYMid slice"
                 className="block w-full h-full"
               >
@@ -341,12 +465,12 @@ const Rastreamento: React.FC = () => {
                     strokeLinecap="round"
                   />
 
-                  {/* Pino Origem: São Paulo */}
+                  {/* Pino Origem */}
                   <g
                     className="cursor-pointer outline-none"
                     tabIndex={0}
                     role="button"
-                    aria-label="Origem: São Paulo"
+                    aria-label={`Origem: ${DADOS_SIMULACAO.origem.cidade}`}
                     onClick={() => setSelectedEvent("dispatch")}
                     transform="translate(226 270)"
                   >
@@ -360,19 +484,248 @@ const Rastreamento: React.FC = () => {
                     <circle r="10" fill="white" stroke="#24955f" strokeWidth="3" />
                     <circle r="4" fill="#24955f" />
                     <text x="-13" y="22" textAnchor="end" fill="#344a3c" fontSize="12" fontWeight="700">
-                      São Paulo
+                      {DADOS_SIMULACAO.origem.cidade}
                     </text>
                   </g>
 
-                  {/* Pino Trânsito: Uberlândia */}
+                  {/* Pino Trânsito / Parada Atual */}
                   <g
                     className="cursor-pointer outline-none"
                     tabIndex={0}
                     role="button"
-                    aria-label="Último registro: Uberlândia"
+                    aria-label={`Último registro: ${DADOS_SIMULACAO.paradaAtual.cidade}`}
                     onClick={() => setSelectedEvent("transit")}
                     transform="translate(300 124)"
                   >
                     <circle
                       r="27"
-                      fill="#2c9e6
+                      fill="#2c9e6630"
+                      className={`transition-opacity duration-200 ${
+                        activeDetail.point === "transit" ? "opacity-100" : "opacity-0"
+                      }`}
+                    />
+                    <circle r="17" fill="#137b55" stroke="white" strokeWidth="3" />
+                    <g fill="none" stroke="white" strokeWidth="1.5" strokeLinejoin="round">
+                      <path d="M-9 -6h11V4h-11zM2 -3h5l3 4v3H2" />
+                      <circle cx="-5" cy="5" r="2" fill="#137b55" />
+                      <circle cx="7" cy="5" r="2" fill="#137b55" />
+                    </g>
+                    <text x="-22" y="-10" textAnchor="end" fill="#344a3c" fontSize="12" fontWeight="700">
+                      {DADOS_SIMULACAO.paradaAtual.cidade}
+                    </text>
+                  </g>
+
+                  {/* Pino Destino */}
+                  <g
+                    className="cursor-pointer outline-none"
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`Destino: ${DADOS_SIMULACAO.destino.cidade}`}
+                    onClick={() => setSelectedEvent("destination")}
+                    transform="translate(371 49)"
+                  >
+                    <circle
+                      r="20"
+                      fill="#2c9e6630"
+                      className={`transition-opacity duration-200 ${
+                        activeDetail.point === "destination" ? "opacity-100" : "opacity-0"
+                      }`}
+                    />
+                    <path
+                      d="M0 12S-11-1-11-7a11 11 0 0 1 22 0C11-1 0 12 0 12"
+                      fill="#43584c"
+                      stroke="white"
+                      strokeWidth="2"
+                    />
+                    <circle cy="-7" r="3.5" fill="white" />
+                    <text x="18" y="-6" fill="#344a3c" fontSize="12" fontWeight="700">
+                      {DADOS_SIMULACAO.destino.cidade}
+                    </text>
+                  </g>
+                </g>
+              </svg>
+
+              {/* Popup flutuante */}
+              <div
+                aria-live="polite"
+                className="absolute left-[50%] md:left-[51%] top-[8%] md:top-[9%] bg-white border border-[#dce8df] rounded-[10px] px-3 py-2 shadow-md pointer-events-none max-w-[45%] text-[11px]"
+              >
+                <strong className="block text-[#137b55] text-[13px]">{activeDetail.title}</strong>
+                <span className="text-[#66766e]">{activeDetail.subtitle}</span>
+              </div>
+
+              {/* Controles de Zoom */}
+              <div className="absolute right-3 top-3 grid gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleZoom(0.25)}
+                  aria-label="Ampliar mapa"
+                  className="w-[34px] h-[34px] rounded-[9px] bg-white text-[#18332b] shadow text-xl grid place-items-center hover:brightness-95"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleZoom(-0.25)}
+                  aria-label="Reduzir mapa"
+                  className="w-[34px] h-[34px] rounded-[9px] bg-white text-[#18332b] shadow text-xl grid place-items-center hover:brightness-95"
+                >
+                  −
+                </button>
+              </div>
+
+              <div className="absolute bottom-2.5 left-2.5 text-[10px] px-2 py-1 bg-white/90 rounded-[5px] text-[#5f7266]">
+                Mapa ilustrativo · sem GPS ao vivo
+              </div>
+            </div>
+
+            <div className="flex justify-between items-center gap-2.5 px-5 py-3.5">
+              <div className="flex gap-3 flex-wrap text-[11px] text-[#66766e]">
+                <span className="flex items-center gap-1.5">
+                  <i className="w-5 border-t-[3px] border-[#23945f] inline-block" />
+                  Trecho percorrido
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <i className="w-5 border-t-[3px] border-dashed border-[#82978a] inline-block" />
+                  Próximo trecho
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setZoom(1);
+                  setSelectedEvent("transit");
+                }}
+                className="text-[#137b55] font-semibold text-xs hover:underline"
+              >
+                Ver rota completa
+              </button>
+            </div>
+          </section>
+
+          {/* Painel de Histórico */}
+          <section className="bg-white border border-[#e3eae6] rounded-2xl shadow-sm flex flex-col justify-between">
+            <div>
+              <div className="px-5 pt-4 pb-3.5">
+                <h2 className="text-[18px] font-bold tracking-tight">Histórico de movimentações</h2>
+                <p className="text-xs text-[#66766e] mt-0.5">
+                  Última atualização: {DADOS_SIMULACAO.ultimaAtualizacao}
+                </p>
+              </div>
+
+              <div className="px-3.5 pb-2.5 space-y-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedEvent("transit")}
+                  aria-pressed={selectedEvent === "transit"}
+                  className={`w-full grid grid-cols-[30px_1fr] text-left gap-2.5 px-2 py-3 relative rounded-[10px] transition ${
+                    selectedEvent === "transit" ? "bg-[#f0f7f2]" : "hover:bg-[#f0f7f2]"
+                  }`}
+                >
+                  <span className="absolute top-[40px] bottom-[-12px] left-[21px] border-l border-[#d9e6dd]" />
+                  <span
+                    className={`w-[29px] h-[29px] rounded-full grid place-items-center z-10 font-bold text-xs ${
+                      selectedEvent === "transit"
+                        ? "bg-[#137b55] text-white"
+                        : "bg-[#eef3ef] text-[#739082]"
+                    }`}
+                  >
+                    ↗
+                  </span>
+                  <span>
+                    <b className="block text-[13px] leading-snug">
+                      {DADOS_SIMULACAO.paradaAtual.tituloEvento}
+                    </b>
+                    <small className="block text-[#436552] text-[11px] mt-0.5">
+                      {DADOS_SIMULACAO.paradaAtual.cidade}, {DADOS_SIMULACAO.paradaAtual.uf}
+                    </small>
+                    <small className="block text-[#66766e] text-[11px] mt-0.5">
+                      {DADOS_SIMULACAO.paradaAtual.data} · {DADOS_SIMULACAO.paradaAtual.hora}
+                    </small>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedEvent("dispatch")}
+                  aria-pressed={selectedEvent === "dispatch"}
+                  className={`w-full grid grid-cols-[30px_1fr] text-left gap-2.5 px-2 py-3 relative rounded-[10px] transition ${
+                    selectedEvent === "dispatch" ? "bg-[#f0f7f2]" : "hover:bg-[#f0f7f2]"
+                  }`}
+                >
+                  <span className="absolute top-[40px] bottom-[-12px] left-[21px] border-l border-[#d9e6dd]" />
+                  <span
+                    className={`w-[29px] h-[29px] rounded-full grid place-items-center z-10 font-bold text-xs ${
+                      selectedEvent === "dispatch"
+                        ? "bg-[#137b55] text-white"
+                        : "bg-[#eef3ef] text-[#739082]"
+                    }`}
+                  >
+                    ✓
+                  </span>
+                  <span>
+                    <b className="block text-[13px] leading-snug">Pedido despachado</b>
+                    <small className="block text-[#436552] text-[11px] mt-0.5">
+                      {DADOS_SIMULACAO.origem.cidade}, {DADOS_SIMULACAO.origem.uf}
+                    </small>
+                    <small className="block text-[#66766e] text-[11px] mt-0.5">
+                      {DADOS_SIMULACAO.origem.dataDespacho} · {DADOS_SIMULACAO.origem.horaDespacho}
+                    </small>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedEvent("release")}
+                  aria-pressed={selectedEvent === "release"}
+                  className={`w-full grid grid-cols-[30px_1fr] text-left gap-2.5 px-2 py-3 relative rounded-[10px] transition ${
+                    selectedEvent === "release" ? "bg-[#f0f7f2]" : "hover:bg-[#f0f7f2]"
+                  }`}
+                >
+                  <span
+                    className={`w-[29px] h-[29px] rounded-full grid place-items-center z-10 font-bold text-xs ${
+                      selectedEvent === "release"
+                        ? "bg-[#137b55] text-white"
+                        : "bg-[#eef3ef] text-[#739082]"
+                    }`}
+                  >
+                    ✓
+                  </span>
+                  <span>
+                    <b className="block text-[13px] leading-snug">Pedido liberado para envio</b>
+                    <small className="block text-[#436552] text-[11px] mt-0.5">
+                      {DADOS_SIMULACAO.origem.cidade}, {DADOS_SIMULACAO.origem.uf}
+                    </small>
+                    <small className="block text-[#66766e] text-[11px] mt-0.5">
+                      {DADOS_SIMULACAO.origem.dataLiberacao} · {DADOS_SIMULACAO.origem.horaLiberacao}
+                    </small>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 bg-[#f0f7f2] rounded-[10px] p-3 mx-3.5 mb-3.5 text-xs">
+              <Calendar className="w-5 h-5 text-[#137b55] shrink-0" />
+              <div>
+                <span className="text-[#66766e] block">Previsão de entrega</span>
+                <strong className="block text-sm text-[#18332b]">
+                  {DADOS_SIMULACAO.destino.previsaoEntrega}
+                </strong>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <p className="text-xs text-[#66766e] mt-3.5 text-center">
+          O mapa indica as etapas registradas da encomenda, não a posição GPS exata do veículo em tempo real.
+        </p>
+      </main>
+
+      <footer className="px-7 pb-5 text-center text-[11px] text-[#829187]">
+        CK Soluções · Acompanhamento de pedidos
+      </footer>
+    </div>
+  );
+};
+
+export default Rastreamento;
