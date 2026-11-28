@@ -119,6 +119,7 @@ export default function Admin() {
   const [isModalRastreioOpen, setIsModalRastreioOpen] = useState(false);
   const [salvandoRastreio, setSalvandoRastreio] = useState(false);
   const [rastreioForm, setRastreioForm] = useState<DadosRastreamento>(PADRAO_RASTREAMENTO);
+  const [clienteRastreioId, setClienteRastreioId] = useState<string>('');
 
   useEffect(() => {
     carregarDados();
@@ -167,8 +168,35 @@ export default function Admin() {
   }
 
   // FUNÇÕES DO GESTOR DE RASTREAMENTO
+  const buscarCodigoNoModal = async (codigoBusca: string, silencioso = false) => {
+    const cod = codigoBusca.trim().toUpperCase();
+    if (!cod) return;
+    const { data } = await supabase
+      .from('rastreamentos')
+      .select('*')
+      .eq('codigo', cod)
+      .maybeSingle();
+
+    if (data?.dados) {
+      setRastreioForm(data.dados);
+      if (!silencioso) toast.success(`Dados de ${cod} carregados!`);
+    } else if (!silencioso) {
+      toast.info("Código novo. Preencha os dados e salve.");
+    }
+  };
+
   const abrirModalRastreio = async () => {
     setIsModalRastreioOpen(true);
+    const idInicial = clienteSelecionado?.id ? String(clienteSelecionado.id) : '';
+    setClienteRastreioId(idInicial);
+
+    if (clienteSelecionado?.codigo_cobranca) {
+      const codCliente = String(clienteSelecionado.codigo_cobranca).trim().toUpperCase();
+      setRastreioForm((prev) => ({ ...prev, codigo: codCliente }));
+      await buscarCodigoNoModal(codCliente, true);
+      return;
+    }
+
     try {
       const { data } = await supabase
         .from('rastreamentos')
@@ -185,20 +213,31 @@ export default function Admin() {
     }
   };
 
-  const buscarCodigoNoModal = async (codigoBusca: string) => {
-    const cod = codigoBusca.trim().toUpperCase();
-    if (!cod) return;
+  const selecionarClienteNoRastreio = async (id: string) => {
+    setClienteRastreioId(id);
+    const cli = clientes.find((c) => String(c.id) === String(id));
+    if (!cli) return;
+
+    const codigoSugerido = cli.codigo_cobranca
+      ? String(cli.codigo_cobranca).trim().toUpperCase()
+      : `CK${String(cli.id).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase()}BR`;
+
+    setRastreioForm((prev) => ({
+      ...prev,
+      codigo: codigoSugerido,
+    }));
+
     const { data } = await supabase
       .from('rastreamentos')
       .select('*')
-      .eq('codigo', cod)
+      .eq('codigo', codigoSugerido)
       .maybeSingle();
 
     if (data?.dados) {
       setRastreioForm(data.dados);
-      toast.success(`Dados de ${cod} carregados!`);
+      toast.success(`Rastreamento existente de ${cli.nome} carregado!`);
     } else {
-      toast.info("Código novo. Preencha os dados e salve.");
+      toast.info(`Cliente ${cli.nome} selecionado. Configure a rota e clique em Salvar.`);
     }
   };
 
@@ -632,6 +671,40 @@ export default function Admin() {
             </div>
 
             <div className="space-y-6">
+              {/* Seletor de Cliente Cadastrado */}
+              <div className="p-4 bg-blue-50/70 rounded-2xl border border-blue-200">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                  <label
+                    htmlFor="cliente-rastreio-select"
+                    className="text-[10px] font-black text-blue-900 uppercase tracking-widest flex items-center gap-1.5"
+                  >
+                    <Users size={14} className="text-blue-700" /> Cliente Cadastrado (Rastreamento Individual)
+                  </label>
+                  {clienteRastreioId && (
+                    <span className="text-[10px] font-bold text-blue-700 bg-white px-2.5 py-0.5 rounded-full border border-blue-200 w-fit">
+                      Vinculado ao cliente selecionado
+                    </span>
+                  )}
+                </div>
+
+                <select
+                  id="cliente-rastreio-select"
+                  value={clienteRastreioId}
+                  onChange={(e) => selecionarClienteNoRastreio(e.target.value)}
+                  className="w-full p-3 bg-white border border-blue-300 rounded-xl text-xs font-bold text-black outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">-- Selecione um cliente cadastrado ou use código avulso --</option>
+                  {clientes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome} {c.sobrenome || ''} {c.codigo_cobranca ? `· Cód: ${c.codigo_cobranca}` : '· Sem código'}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-gray-700 mt-1.5">
+                  Cada código salvo grava um rastreamento separado no banco. Passe o <strong>Código de Rastreio</strong> abaixo para o cliente acompanhar na página dele.
+                </p>
+              </div>
+
               {/* Bloco 1: Código e Status */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 rounded-2xl border border-gray-200">
                 <div>
