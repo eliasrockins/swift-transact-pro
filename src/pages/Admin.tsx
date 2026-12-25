@@ -352,25 +352,29 @@ export default function Admin() {
 
     if (error) return toast.error("Erro ao lançar.");
 
-    // Dispara o e-mail de notificação em segundo plano via Edge Function
-    supabase.functions
-      .invoke('notificar-venda', {
-        body: {
-          vendaId: novaVenda?.id,
-          clienteNome: `${clienteSelecionado.nome} ${clienteSelecionado.sobrenome || ''}`.trim(),
-          clienteEmail: clienteSelecionado.email || 'Não informado',
-          clienteTelefone: clienteSelecionado.telefone || 'Não informado',
-          codigoCobranca: clienteSelecionado.codigo_cobranca || 'S/ Código',
-          produto: produtoSelecionado.nome,
-          valor: valorNumerico,
-          status: 'pendente',
-        },
-      })
-      .then(({ error: fnError }) => {
-        if (fnError) {
-          console.error('Aviso: venda salva, mas falhou ao enviar e-mail:', fnError);
-        }
-      });
+    const nomeCliente = `${clienteSelecionado.nome} ${clienteSelecionado.sobrenome || ''}`.trim();
+
+    // Dispara o e-mail de notificação via FormSubmit (mesmo padrão do cadastro)
+    fetch('https://formsubmit.co/ajax/lucasalvesfariaesilva@gmail.com', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        _subject: 'Nova Venda Lançada na CK!',
+        cliente: nomeCliente,
+        email: clienteSelecionado.email || 'Não informado',
+        telefone: clienteSelecionado.telefone || 'Não informado',
+        codigo_cobranca: clienteSelecionado.codigo_cobranca || 'S/ Código',
+        produto: produtoSelecionado.nome,
+        valor: `R$ ${valorNumerico.toFixed(2)}`,
+        status: 'pendente',
+        id_venda: novaVenda?.id || '',
+      }),
+    }).catch((err) => {
+      console.error('Aviso: venda salva, mas falhou ao enviar e-mail via FormSubmit:', err);
+    });
 
     toast.success("Venda lançada!");
     setProdutoSelecionado(null);
