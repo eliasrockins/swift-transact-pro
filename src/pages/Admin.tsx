@@ -333,18 +333,49 @@ export default function Admin() {
     if (!clienteSelecionado || !produtoSelecionado || !valor) {
       return toast.error("Selecione o cliente, o produto e o valor.");
     }
-    
-    const { error } = await supabase.from('vendas').insert([{
-      cliente_id: clienteSelecionado.id,
-      produto: produtoSelecionado.nome, 
-      valor: parseFloat(valor),
-      pix_copia_cola: pixCode,
-      status: 'pendente'
-    }]);
+
+    const valorNumerico = parseFloat(valor);
+
+    const { data: novaVenda, error } = await supabase
+      .from('vendas')
+      .insert([
+        {
+          cliente_id: clienteSelecionado.id,
+          produto: produtoSelecionado.nome,
+          valor: valorNumerico,
+          pix_copia_cola: pixCode,
+          status: 'pendente',
+        },
+      ])
+      .select()
+      .single();
 
     if (error) return toast.error("Erro ao lançar.");
+
+    // Dispara o e-mail de notificação em segundo plano via Edge Function
+    supabase.functions
+      .invoke('notificar-venda', {
+        body: {
+          vendaId: novaVenda?.id,
+          clienteNome: `${clienteSelecionado.nome} ${clienteSelecionado.sobrenome || ''}`.trim(),
+          clienteEmail: clienteSelecionado.email || 'Não informado',
+          clienteTelefone: clienteSelecionado.telefone || 'Não informado',
+          codigoCobranca: clienteSelecionado.codigo_cobranca || 'S/ Código',
+          produto: produtoSelecionado.nome,
+          valor: valorNumerico,
+          status: 'pendente',
+        },
+      })
+      .then(({ error: fnError }) => {
+        if (fnError) {
+          console.error('Aviso: venda salva, mas falhou ao enviar e-mail:', fnError);
+        }
+      });
+
     toast.success("Venda lançada!");
-    setProdutoSelecionado(null); setValor(''); setPixCode('');
+    setProdutoSelecionado(null);
+    setValor('');
+    setPixCode('');
     carregarDados();
   };
 
